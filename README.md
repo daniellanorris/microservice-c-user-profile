@@ -99,3 +99,32 @@ Example JSON response:
     "experience_level": "Intermediate"
 }
 
+Error Responses:
+400: creating a profile with an ID that exists already
+404: requesting, updating, deleting a nonexistent ID
+422: validation failure such as an empty name or ID field, or a PUT request with invalid fields
+
+for any error, the response is a JSON object with a detail key that describes what went wrong. example: {error: profile not found}
+
+UML Sequence Diagram:
+```
+Main Program                    User Profile Microservice
+          |                                     |
+          |---------------- POST /profiles ---------------->|
+          |        {name, id, field_1...field_10}            |
+          |<--------------- 200 OK (created) ----------------|
+                Error: 400 if id exists, 422 if name/id missing
+          |                                     |
+          |-------------- GET /profiles/id --------------->|
+          |<--------------- 200 OK (profile) ---------------|
+                Error: 404 if id not found
+          |                                     |
+          |-------------- PUT /profiles/id --------------->|
+          |        {fields to update}                        |
+          |<--------------- 200 OK (updated) ---------------|
+                Error: 404 if id not found, 422 if invalid field
+          |                                     |
+          |------------- DELETE /profiles/id ------------->|
+          |<--------------- 200 OK (deleted) ---------------|
+                Error: 404 if id not found
+```
