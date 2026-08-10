@@ -37,11 +37,12 @@ class Profile(BaseModel):
     field_10: Optional[str] = None
 
     # Validates name and id, blocks empty strings
+    # Changed info parameter to field
     @field_validator("name", "id")
     @classmethod
-    def not_empty(cls, value, info):
+    def not_empty(cls, value, field):
         if not value.strip():
-            raise ValueError(f"{info.field_name} cannot be empty")
+            raise ValueError(f"{field.field_name} cannot be empty")
 
         return value
 
