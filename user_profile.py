@@ -1,62 +1,102 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
 import json
 import os
 
 app = FastAPI()
 
-DATA_FILE = "profiles.json"
+PROFILE_FILE = "profiles.json"
 
-# JSON storage helpers
+
+# -----------------------------
+# Helpers
+# -----------------------------
 def load_profiles():
-    if not os.path.exists(DATA_FILE):
-        return {}
-    with open(DATA_FILE, "r") as f:
-        return json.load(f)
+    """Load the profiles file, creating it if needed."""
+    if not os.path.exists(PROFILE_FILE):
+        with open(PROFILE_FILE, "w") as f:
+            json.dump({"profiles": []}, f, indent=2)
+
+    with open(PROFILE_FILE, "r") as f:
+        data = json.load(f)
+
+    # Guarantee correct structure
+    if "profiles" not in data or not isinstance(data["profiles"], list):
+        data = {"profiles": []}
+        with open(PROFILE_FILE, "w") as f:
+            json.dump(data, f, indent=2)
+
+    return data
+
 
 def save_profiles(data):
-    with open(DATA_FILE, "w") as f:
-        json.dump(data, f, indent=4)
+    """Write the profiles file safely."""
+    with open(PROFILE_FILE, "w") as f:
+        json.dump(data, f, indent=2)
 
-# Pydantic validation - rejects invalid inputs w/ 422 error before code runs
-class Profile(BaseModel):
-    name: str
-    id: str
 
-    # Can add additional fields later if we want
-
-# Create profile (POST /profiles)
+# -----------------------------
+# Routes
+# -----------------------------
 @app.post("/profiles")
-def create_profile(profile: Profile):
-    profiles = load_profiles()
+def create_profile(profile: dict):
+    """
+    Create a new profile.
+    Expects JSON containing:
+    {
+        "name": "...",
+        "id": "...",
+        "password_hash": "...",
+        "identified_mushrooms": [...]
+    }
+    """
+    data = load_profiles()
 
-    if profile.id in profiles:
-        raise HTTPException(status_code=400, detail="Profile already exists")
+    user_id = profile.get("id")
+    if not user_id:
+        raise HTTPException(status_code=400, detail="Missing user id")
 
-    profiles[profile.id] = profile.model_dump()
-    save_profiles(profiles)
+    # Check if user exists
+    for p in data["profiles"]:
+        if p["id"] == user_id:
+            raise HTTPException(status_code=409, detail="User already exists")
 
-    return {"status": "crated", "profile": profile}
+    # Store full profile exactly as sent
+    data["profiles"].append(profile)
+    save_profiles(data)
 
-# Retrieve profile (GET /profiles/{id}
-@app.get("/profiles/{id}")
-def read_profile(id: str):
-    profiles = load_profiles()
+    return profile
 
-    if id not in profiles:
-        raise HTTPException(status_code=404, detail="Profile not found")
 
-    return profiles[id]
+@app.get("/profiles/{user_id}")
+def get_profile(user_id: str):
+    """Retrieve a profile by ID."""
+    data = load_profiles()
 
-# Update profile (PUT /profiles/{id}
-@app.put("/profiles/{id}")
-def update_profile(id: str, fields: dict):
-    profiles = load_profiles()
+    for p in data["profiles"]:
+        if p["id"] == user_id:
+            return p
 
-    if id not in profiles:
-        raise HTTPException(status_code=404, detail="Profile not found")
+    raise HTTPException(status_code=404, detail="Profile not found")
 
-    profiles[id].update(fields)
-    save_profiles(profiles)
 
-    return {"status": "updated", "profile": profiles[id]}
+@app.put("/profiles/{user_id}")
+def update_profile(user_id: str, fields: dict):
+    """
+    Update fields in a profile.
+    Example payload:
+    {
+        "identified_mushrooms": [...],
+        "password_hash": "..."
+    }
+    """
+    data = load_profiles()
+
+    for p in data["profiles"]:
+        if p["id"] == user_id:
+            for key, value in fields.items():
+                p[key] = value
+
+            save_profiles(data)
+            return p
+
+    raise HTTPException(status_code=404, detail="Profile not found")
