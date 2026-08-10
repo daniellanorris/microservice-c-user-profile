@@ -24,10 +24,7 @@ class Profile(BaseModel):
     name: str
     id: str
 
-    # 10 optional fields
-    # Can change field names to be descriptive of what the field is if we want, maybe
-    # two fields per main program + some possible overlap, i.e. each main program will
-    # likely have a username field
+    # 10 optional fields: names can vary by program
     field_1: Optional[str] = None
     field_2: Optional[str] = None
     field_3: Optional[str] = None
@@ -48,11 +45,13 @@ class Profile(BaseModel):
 
         return value
 
-# PUT requests - fields that are allowed to be updated after a profile is created. id is excluded because it is the lookup key for the profile
+# PUT requests - fields that are allowed to be updated after a profile is created.
+# id is excluded because it is the lookup key for the profile
 class ProfileUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid") # rejects unknown keys
 
-    name: Optional[str] = None # allows the user to update their name after profile creation, because people change their name sometimes
+    # allows the user to update their name after profile creation
+    name: Optional[str] = None
     field_1: Optional[str] = None
     field_2: Optional[str] = None
     field_3: Optional[str] = None
@@ -64,7 +63,7 @@ class ProfileUpdate(BaseModel):
     field_9: Optional[str] = None
     field_10: Optional[str] = None
 
-    # Blocks empty name field. Only runs if changes were made to the name field so that a PUT is not rejected if no changes were made to the name field
+    # Blocks empty name field. Only runs if changes were made to the name field
     @field_validator("name")
     @classmethod
     def validate_name_if_set(cls, value):
