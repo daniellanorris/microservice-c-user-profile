@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator, ConfigDict
-from typing import Optional
+from typing import Any, Optional
 import json
 import os
 
@@ -21,22 +21,10 @@ def save_profiles(data):
 
 # Pydantic validation - rejects invalid inputs w/ 422 error before code runs
 class Profile(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
     name: str
     id: str
-
-
-
-    # 10 optional fields: names can vary by program
-    field_1: Optional[str] = None
-    field_2: Optional[str] = None
-    field_3: Optional[str] = None
-    field_4: Optional[str] = None
-    field_5: Optional[str] = None
-    field_6: Optional[str] = None
-    field_7: Optional[str] = None
-    field_8: Optional[str] = None
-    field_9: Optional[str] = None
-    field_10: Optional[str] = None
 
     # Validates name and id, blocks empty strings
     @field_validator("name", "id")
@@ -50,20 +38,10 @@ class Profile(BaseModel):
 # PUT requests - fields that are allowed to be updated after a profile is created.
 # id is excluded because it is the lookup key for the profile
 class ProfileUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid") # rejects unknown keys
+    model_config = ConfigDict(extra="allow")
 
     # allows the user to update their name after profile creation
     name: Optional[str] = None
-    field_1: Optional[str] = None
-    field_2: Optional[str] = None
-    field_3: Optional[str] = None
-    field_4: Optional[str] = None
-    field_5: Optional[str] = None
-    field_6: Optional[str] = None
-    field_7: Optional[str] = None
-    field_8: Optional[str] = None
-    field_9: Optional[str] = None
-    field_10: Optional[str] = None
 
     # Blocks empty name field. Only runs if changes were made to the name field
     @field_validator("name")
